@@ -80,6 +80,8 @@ let zs: ImmutableArray<int64> = immarray [ 1; 2 ]
 
 The compiler MUST pass `OfFreshArray` an array that nothing else references (except that an empty array may be shared), so the builder can take ownership of it. In particular, `b [ yield! xs ]` copies `xs` when `xs` is an array. The builder MUST NOT retain the storage behind the `OfSpan` argument.
 
+When the number of elements is a compile-time constant, the compiler MAY put the storage for `OfSpan` on the stack, unless `b` or the result has a byref-like type and so could refer to it.
+
 ## Without a space
 
 `b[ body ]` has the same meaning, with the precedence of high-precedence application:
@@ -178,7 +180,6 @@ N/A
 # Unresolved questions
 
 1. **Method names.** Are `OfFreshArray` and `OfSpan` right?
-2. **Stack storage.** Should the compiler be allowed to put the elements for `OfSpan` on the stack when their number is known? This would have to exclude builders that return the span or something containing it.
-3. **Generic builders.** Should `b` be allowed to have a statically resolved type parameter constrained to have `OfFreshArray`? It is an error in the prototype.
-4. **Type-directed `[ ... ]`.** Can the types in builder methods be used to select a builder from the expected type, and how would builders be brought into scope for that? It should also cover `ReadOnlySpan<'T>` parameters, with the compiler choosing how to construct the span.
-5. **Patterns.** Should builders have a counterpart for matching?
+2. **Generic builders.** Should `b` be allowed to have a statically resolved type parameter constrained to have `OfFreshArray`? It is an error in the prototype.
+3. **Type-directed `[ ... ]`.** Can the types in builder methods be used to select a builder from the expected type, and how would builders be brought into scope for that? It should also cover `ReadOnlySpan<'T>` parameters, with the compiler choosing how to construct the span.
+4. **Patterns.** Should builders have a counterpart for matching?
