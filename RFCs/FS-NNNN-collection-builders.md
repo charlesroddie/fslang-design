@@ -61,12 +61,14 @@ let hashSet (comparer: IEqualityComparer<'T>) = HashSetBuilder<'T>(comparer)
 let names = hashSet StringComparer.OrdinalIgnoreCase [ "a"; "A" ] // 1 element
 ```
 
+FSharp.Core does not initially define any builders.
+
 ## Using a builder
 
 Where `b` is a collection builder, `b [ body ]` is elaborated as:
 
 - `b.OfFreshArray([| body |])` if `b` has an accessible `OfFreshArray` method;
-- otherwise `b.OfSpan([| body |])`.
+- otherwise `b.OfSpan(span)`, where `span` is a `ReadOnlySpan<'T>` over the elements of `[| body |]`, and `'T` is taken from the parameter of `OfSpan`.
 
 `body` is anything allowed in an array expression. The method is resolved by the usual rules, including overloads and type-directed conversions of elements:
 
@@ -102,27 +104,14 @@ immarray [| 1; 2 |]
 let f b = b [ 1; 2 ] // b is inferred to be a function, so f immarray is an error
 ```
 
-## Array expressions as span arguments
-
-`OfSpan` relies on a more general rule: when a method argument is an array expression and the parameter type is known to be `ReadOnlySpan<'T>`, the array's element type is taken from the parameter.
-
-```fsharp
-type Api =
-    static member Sum(items: ReadOnlySpan<int64>) : int64 = ...
-
-Api.Sum([| 1; 2 |]) // currently an error
-```
-
-This does not change overload resolution, or arguments that are not array expressions.
-
 # Changes to the F# spec
 
 [Function Application Resolution](https://github.com/fsharp/fslang-spec/blob/main/spec/inference-procedures.md#function-application-resolution) has a step for `f { computation-expr }` where `f` is not a function. Add a parallel step:
 
 > 4. If the assertion fails, `expr` has the form `[ body ]`, and `ty` has an accessible method `OfFreshArray` or `OfSpan`:
 >
->     - Let `M` be `OfFreshArray` if `ty` has it, and otherwise `OfSpan`.
->     - Process `.M([| body |])` followed by `projs` using _Expression-Qualified Lookup_ against `ty`.
+>     - If `ty` has `OfFreshArray`, process `.OfFreshArray([| body |])` followed by `projs` using _Expression-Qualified Lookup_ against `ty`.
+>     - Otherwise do the same with `.OfSpan(span)`, where `span` is a `ReadOnlySpan` over the elements of `[| body |]`, with its element type taken from the parameter.
 
 This step takes precedence over resolving `f[ body ]` as an item lookup.
 
@@ -189,9 +178,7 @@ N/A
 # Unresolved questions
 
 1. **Method names.** Are `OfFreshArray` and `OfSpan` right?
-2. **Standard builders.** Should FSharp.Core define any, such as `immarray`? It does not currently reference `System.Collections.Immutable`.
-3. **Stack storage.** Should the compiler be allowed to put the elements for `OfSpan` on the stack when their number is known? This would have to exclude builders that return the span or something containing it.
-4. **Generic builders.** Should `b` be allowed to have a statically resolved type parameter constrained to have `OfFreshArray`? It is an error in the prototype.
-5. **Array expressions as span arguments.** Should this be a separate RFC?
-6. **Type-directed `[ ... ]`.** Can the types in builder methods be used to select a builder from the expected type, and how would builders be brought into scope for that?
-7. **Patterns.** Should builders have a counterpart for matching?
+2. **Stack storage.** Should the compiler be allowed to put the elements for `OfSpan` on the stack when their number is known? This would have to exclude builders that return the span or something containing it.
+3. **Generic builders.** Should `b` be allowed to have a statically resolved type parameter constrained to have `OfFreshArray`? It is an error in the prototype.
+4. **Type-directed `[ ... ]`.** Can the types in builder methods be used to select a builder from the expected type, and how would builders be brought into scope for that? It should also cover `ReadOnlySpan<'T>` parameters, with the compiler choosing how to construct the span.
+5. **Patterns.** Should builders have a counterpart for matching?
