@@ -106,6 +106,27 @@ immarray [| 1; 2 |]
 let f b = b [ 1; 2 ] // b is inferred to be a function, so f immarray is an error
 ```
 
+## How this may interface with type-directed `[ ... ]`
+
+This section is not part of the proposal. It shows that [#1086](https://github.com/fsharp/fslang-suggestions/issues/1086) could be built on collection builders.
+
+A collection type could be linked to its default builder by a static member with a fixed name, which can be an extension:
+
+```fsharp
+type ImmutableArray<'T> with
+    static member CollectionBuilder = immarray
+```
+
+Where the expected type `C` is known and is not `list`, `[ body ]` would mean `C.CollectionBuilder [ body ]`:
+
+```fsharp
+let xs: ImmutableArray<int> = [ 1; 2 ] // ImmutableArray<int>.CollectionBuilder [ 1; 2 ]
+```
+
+The link works for types the author does not own, and the usual scoping of extension members determines which builder is used.
+
+A `ReadOnlySpan<'T>` parameter needs no builder: the compiler would choose how to construct the span.
+
 # Changes to the F# spec
 
 [Function Application Resolution](https://github.com/fsharp/fslang-spec/blob/main/spec/inference-procedures.md#function-application-resolution) has a step for `f { computation-expr }` where `f` is not a function. Add a parallel step:
@@ -124,7 +145,7 @@ This step takes precedence over resolving `f[ body ]` as an item lookup.
 
 # Alternatives
 
-- **Type-directed `[ ... ]`** ([#1086](https://github.com/fsharp/fslang-suggestions/issues/1086)). The expression is shorter, but its type and cost depend on context, and it needs a type annotation where there is no context. It could be added later on top of builders.
+- **Type-directed `[ ... ]`** ([#1086](https://github.com/fsharp/fslang-suggestions/issues/1086)). The expression is shorter, but its type and cost depend on context, and it needs a type annotation where there is no context. It could be added later [on top of builders](#how-this-may-interface-with-type-directed---).
 - **Computation expressions**, `immarray { ... }`. These work today, but receive elements one at a time, so they need a growing buffer or a builder that can count.
 - **Functions marked with an attribute**, `immarray: 'T list -> ImmutableArray<'T>`, where the compiler removes the list. The function's meaning when piped to would differ from its cost when applied directly.
 - **`CreateBuilder(n)`, `Add`, `MoveToImmutable`** as the builder contract. For `ImmutableArray` this was slower and allocated more than filling an array and wrapping it, at every size measured.
@@ -179,7 +200,4 @@ N/A
 
 # Unresolved questions
 
-1. **Method names.** Are `OfFreshArray` and `OfSpan` right?
-2. **Generic builders.** Should `b` be allowed to have a statically resolved type parameter constrained to have `OfFreshArray`? It is an error in the prototype.
-3. **Type-directed `[ ... ]`.** Can the types in builder methods be used to select a builder from the expected type, and how would builders be brought into scope for that? It should also cover `ReadOnlySpan<'T>` parameters, with the compiler choosing how to construct the span.
-4. **Patterns.** Should builders have a counterpart for matching?
+Are `OfFreshArray` and `OfSpan` the right method names?
