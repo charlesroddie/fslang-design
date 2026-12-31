@@ -93,12 +93,12 @@ If the type of `b` also has an `Item` property, the builder method takes precede
 
 ## What is not a builder application
 
-The rule applies to the syntax `[ ... ]`, not to values of type `list`, and only when the type of `b` is known. These remain errors:
+`b [ ... ]` is a single syntactic element, like `b { ... }`: the brackets are not an argument of type `list`. The type of `b` must be known. These remain errors:
 
 ```fsharp
 let source = [ 1; 2 ]
 immarray source
-immarray ([ 1; 2 ]) // as with async ({ return 1 })
+immarray ([ 1; 2 ]) // like async ({ return 1 })
 [ 1; 2 ] |> immarray
 immarray [| 1; 2 |]
 let f b = b [ 1; 2 ] // b is inferred to be a function, so f immarray is an error
