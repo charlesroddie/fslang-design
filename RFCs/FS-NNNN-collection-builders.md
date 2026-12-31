@@ -117,7 +117,7 @@ This step takes precedence over resolving `f[ body ]` as an item lookup.
 
 # Drawbacks
 
-- `b [ ... ]` looks like function application, but `b` cannot be piped to or passed as a function.
+- `b [ ... ]` looks like function application, but `b` cannot be piped to or passed as a function. F# 6 accepted the same resemblance in [`arr[0]`](https://github.com/fsharp/fslang-design/blob/main/FSharp-6.0/FS-1110-index-syntax.md), only to remove a dot.
 - `b[ i ]` can now be a lookup or a construction, depending on the type of `b`.
 
 # Alternatives
