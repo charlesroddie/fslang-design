@@ -96,6 +96,7 @@ The rule applies to the syntax `[ ... ]`, not to values of type `list`, and only
 ```fsharp
 let source = [ 1; 2 ]
 immarray source
+immarray ([ 1; 2 ]) // as with async ({ return 1 })
 [ 1; 2 ] |> immarray
 immarray [| 1; 2 |]
 let f b = b [ 1; 2 ] // b is inferred to be a function, so f immarray is an error
@@ -190,8 +191,7 @@ N/A
 1. **Method names.** Are `OfFreshArray` and `OfSpan` right?
 2. **Standard builders.** Should FSharp.Core define any, such as `immarray`? It does not currently reference `System.Collections.Immutable`.
 3. **Stack storage.** Should the compiler be allowed to put the elements for `OfSpan` on the stack when their number is known? This would have to exclude builders that return the span or something containing it.
-4. **Parentheses.** Should `b ([ ... ])` be allowed? It is an error in the prototype.
-5. **Generic builders.** Should `b` be allowed to have a statically resolved type parameter constrained to have `OfFreshArray`? It is an error in the prototype.
-6. **Array expressions as span arguments.** Should this be a separate RFC?
-7. **Type-directed `[ ... ]`.** Can the types in builder methods be used to select a builder from the expected type, and how would builders be brought into scope for that?
-8. **Patterns.** Should builders have a counterpart for matching?
+4. **Generic builders.** Should `b` be allowed to have a statically resolved type parameter constrained to have `OfFreshArray`? It is an error in the prototype.
+5. **Array expressions as span arguments.** Should this be a separate RFC?
+6. **Type-directed `[ ... ]`.** Can the types in builder methods be used to select a builder from the expected type, and how would builders be brought into scope for that?
+7. **Patterns.** Should builders have a counterpart for matching?
